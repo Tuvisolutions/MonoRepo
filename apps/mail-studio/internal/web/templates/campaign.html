@@ -1,0 +1,120 @@
+{{define "content"}}
+{{$c := .Data.Campaign}}
+<div class="page-head">
+  <div><a class="crumb" href="/campaigns">← Campaigns</a>
+    <h1>{{$c.Name}} <span class="badge {{$c.Status}}" style="vertical-align:middle">{{$c.Status}}</span></h1>
+    <p>{{if $c.TemplateName}}Template “{{$c.TemplateName}}”{{else}}No template{{end}} · {{if $c.AllLists}}all lists{{else if $c.ListName}}list “{{$c.ListName}}”{{else}}no list{{end}} · one email every {{$c.DelaySeconds}}s</p>
+  </div>
+  <div class="actions">
+    {{if eq $c.Status "draft"}}
+      <a class="btn" href="/campaigns/{{$c.ID}}/edit">Edit draft</a>
+      <form method="post" action="/campaigns/{{$c.ID}}/delete" class="inline-form" data-confirm="Delete this draft?"><input type="hidden" name="_csrf" value="{{.CSRF}}"><button class="btn btn-danger" type="submit">Delete</button></form>
+    {{end}}
+    {{if eq $c.Status "sending"}}<form method="post" action="/campaigns/{{$c.ID}}/pause" class="inline-form"><input type="hidden" name="_csrf" value="{{.CSRF}}"><button class="btn" type="submit">Pause</button></form>{{end}}
+    {{if eq $c.Status "paused"}}<form method="post" action="/campaigns/{{$c.ID}}/resume" class="inline-form"><input type="hidden" name="_csrf" value="{{.CSRF}}"><button class="btn btn-primary" type="submit">Resume</button></form>{{end}}
+    {{if or (eq $c.Status "sending") (eq $c.Status "paused")}}<form method="post" action="/campaigns/{{$c.ID}}/cancel" class="inline-form" data-confirm="Cancel this campaign? Unsent emails will never be sent."><input type="hidden" name="_csrf" value="{{.CSRF}}"><button class="btn btn-danger" type="submit">Cancel</button></form>{{end}}
+    {{if and (ne $c.Status "draft") (ne $c.Status "cancelled") (gt $c.Counts.Failed 0)}}<form method="post" action="/campaigns/{{$c.ID}}/retry" class="inline-form" data-confirm="Retry {{$c.Counts.Failed}} failed recipients? Check the Sent folder first for ones marked 'outcome unknown' to avoid duplicates."><input type="hidden" name="_csrf" value="{{.CSRF}}"><button class="btn" type="submit">Retry failed</button></form>{{end}}
+    {{if or (eq $c.Status "completed") (eq $c.Status "cancelled")}}<form method="post" action="/campaigns/{{$c.ID}}/delete" class="inline-form" data-confirm="Delete this campaign and its send history?"><input type="hidden" name="_csrf" value="{{.CSRF}}"><button class="btn btn-danger" type="submit">Delete</button></form>{{end}}
+  </div>
+</div>
+{{with $c.StatusMessage}}<div class="notice {{if eq $c.Status "paused"}}warn{{end}}" style="margin-bottom:16px">{{.}}</div>{{end}}
+
+{{if eq $c.Status "draft"}}
+  {{$a := .Data.Audience}}
+  <div class="stats">
+    <div class="card stat"><div class="num">{{$a.Sendable}}</div><div class="lbl">Will receive this email</div></div>
+    <div class="card stat"><div class="num">{{$a.MissingCount}}</div><div class="lbl">Missing a value{{if $c.SkipMissing}} (skipped){{else}} (sent with blanks){{end}}</div></div>
+    <div class="card stat"><div class="num">{{$a.OptedOut}}</div><div class="lbl">On do-not-contact (excluded)</div></div>
+    <div class="card stat"><div class="num">{{len .Data.Accounts}}</div><div class="lbl">Sending {{plural (len .Data.Accounts) "account" "accounts"}}</div></div>
+  </div>
+  {{with $a.Unknown}}<div class="notice err" style="margin-bottom:16px">The template uses placeholders that don't exist: {{range $i, $k := .}}{{if $i}}, {{end}}<code>{{"{{"}}{{$k}}{{"}}"}}</code>{{end}}. Fix the template before approving.</div>{{end}}
+  {{with $a.MissingKeys}}<div class="notice warn" style="margin-bottom:16px">Some clients have no value for {{range $i, $k := .}}{{if $i}}, {{end}}<code>{{"{{"}}{{$k}}{{"}}"}}</code>{{end}}. Add a fallback on the <a href="/placeholders">Placeholders</a> page, fill them in, or keep "skip" on.</div>{{end}}
+  <div class="grid-main">
+    <div class="card">
+      <div class="card-head"><div><h2>Preview</h2><p>The first {{len $a.Preview}} recipients, rendered exactly as they'll be sent.</p></div></div>
+      <div class="card-body">
+      {{range $a.Preview}}
+        <div class="mail-preview">
+          <div class="head"><div><span class="muted">To</span> {{.Email}}</div><div><span class="muted">Subject</span> <b>{{.Subject}}</b></div></div>
+          {{if .HTML}}<iframe sandbox srcdoc="{{.HTML}}" title="Preview for {{.Email}}"></iframe>{{else}}<div class="body">{{.Text}}</div>{{end}}
+        </div>
+      {{else}}<div class="empty" style="padding:24px"><p>No sendable recipients. Pick a list with clients, or turn off "skip missing values".</p></div>{{end}}
+      </div>
+    </div>
+    <div class="stack">
+      <div class="card approve">
+        <div class="card-head"><h2>Approve and send</h2></div>
+        <div class="card-body">
+          <form method="post" action="/campaigns/{{$c.ID}}/approve">
+            <input type="hidden" name="_csrf" value="{{.CSRF}}">
+            <input type="hidden" name="expected" value="{{$a.Sendable}}">
+            <p class="small" style="margin:0 0 12px">Sends <b>{{$a.Sendable}}</b> {{plural $a.Sendable "email" "emails"}} from {{range $i, $acc := .Data.Accounts}}{{if $i}}, {{end}}<b>{{$acc.Email}}</b>{{else}}<b class="muted">no account</b>{{end}}, one every {{$c.DelaySeconds}} seconds. The template is frozen at this moment.</p>
+            <label class="check"><input type="checkbox" name="confirm" value="1" required> I've reviewed the preview and want to send these emails.</label>
+            <div class="form-actions"><button class="btn btn-primary" type="submit" {{if or (eq $a.Sendable 0) $a.Unknown (not .Data.Accounts)}}disabled{{end}}>Approve and start sending</button></div>
+          </form>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-head"><h2>Send yourself a test</h2></div>
+        <div class="card-body">
+          <form method="post" action="/campaigns/{{$c.ID}}/test">
+            <input type="hidden" name="_csrf" value="{{.CSRF}}">
+            <div class="field"><label for="to">To</label><input id="to" name="to" type="email" required placeholder="you@company.com"></div>
+            <div class="field"><label for="account_id">From</label><select id="account_id" name="account_id">{{range .Data.Accounts}}<option value="{{.ID}}">{{.Email}}</option>{{end}}</select></div>
+            <button class="btn" type="submit" {{if not .Data.Accounts}}disabled{{end}}>Send test</button>
+            <span class="hint">Uses the first recipient's values, with “[TEST]” in the subject.</span>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+{{else}}
+  {{$n := $c.Counts}}
+  <div class="card" {{if .Data.Live}}data-live-refresh="8"{{end}}>
+    <div class="card-body">
+      <div class="progress">{{$t := $n.Total}}{{if gt $t 0}}<span class="p-sent" style="width:{{pct $n.Sent $t}}%"></span><span class="p-failed" style="width:{{pct $n.Failed $t}}%"></span><span class="p-skipped" style="width:{{pct $n.Skipped $t}}%"></span>{{end}}</div>
+      <div class="legend">
+        <span><b>{{$n.Sent}}</b> sent</span><span><b>{{$n.Pending}}</b> waiting</span><span><b>{{$n.Sending}}</b> in flight</span>
+        <span><b>{{$n.Failed}}</b> failed</span><span><b>{{$n.Skipped}}</b> skipped</span><span class="muted">of {{$n.Total}}</span>
+        {{if and (eq $c.Status "sending") $c.NextSendAt}}<span class="muted">· next send around {{datetime $c.NextSendAt}}</span>{{end}}
+        {{if .Data.Live}}<span class="muted">· updates automatically</span>{{end}}
+      </div>
+      <dl class="kv" style="margin-top:16px">
+        <dt>Approved</dt><dd>{{datetime $c.ApprovedAt}}{{with $c.ApprovedBy}} by {{.}}{{end}}</dd>
+        <dt>Sending from</dt><dd>{{range $i, $acc := .Data.Accounts}}{{if $i}}, {{end}}{{$acc.Email}}{{else}}—{{end}}</dd>
+        <dt>Subject</dt><dd class="mono">{{$c.Subject}}</dd>
+        {{if $c.CompletedAt}}<dt>Finished</dt><dd>{{datetime $c.CompletedAt}}</dd>{{end}}
+      </dl>
+    </div>
+  </div>
+  <div class="card">
+    <div class="tabs">
+      {{$f := .Data.Filter}}
+      <a href="/campaigns/{{$c.ID}}" {{if eq $f ""}}class="active"{{end}}>All ({{$n.Total}})</a>
+      <a href="/campaigns/{{$c.ID}}?status=sent" {{if eq $f "sent"}}class="active"{{end}}>Sent ({{$n.Sent}})</a>
+      <a href="/campaigns/{{$c.ID}}?status=pending" {{if eq $f "pending"}}class="active"{{end}}>Waiting ({{$n.Pending}})</a>
+      <a href="/campaigns/{{$c.ID}}?status=failed" {{if eq $f "failed"}}class="active"{{end}}>Failed ({{$n.Failed}})</a>
+      <a href="/campaigns/{{$c.ID}}?status=skipped" {{if eq $f "skipped"}}class="active"{{end}}>Skipped ({{$n.Skipped}})</a>
+    </div>
+    {{if .Data.Recipients}}
+    <div class="table-wrap"><table>
+      <thead><tr><th>Recipient</th><th>Status</th><th>From</th><th>When</th><th>Detail</th></tr></thead>
+      <tbody>
+      {{range .Data.Recipients}}
+        <tr>
+          <td>{{if .ClientID}}<a href="/clients/{{.ClientID}}">{{.Email}}</a>{{else}}{{.Email}}{{end}}</td>
+          <td><span class="badge {{.Status}}">{{.Status}}</span>{{if gt .Attempts 1}}<div class="cell-sub">{{.Attempts}} attempts</div>{{end}}</td>
+          <td class="small">{{.SenderEmail}}</td>
+          <td class="nowrap small muted">{{if .SentAt}}{{datetime .SentAt}}{{else}}{{ago .UpdatedAt}}{{end}}</td>
+          <td class="small" style="max-width:360px">{{.LastError}}</td>
+        </tr>
+      {{end}}
+      </tbody>
+    </table></div>
+    <div class="pager"><span>{{.Data.RecipientTotal}} shown in this view</span>
+      <span>{{if gt .Data.Page 1}}<a class="btn btn-sm" href="/campaigns/{{$c.ID}}?status={{$f}}&page={{add .Data.Page -1}}">← Prev</a>{{end}}
+      {{if .Data.HasMore}}<a class="btn btn-sm" href="/campaigns/{{$c.ID}}?status={{$f}}&page={{add .Data.Page 1}}">Next →</a>{{end}}</span></div>
+    {{else}}<div class="empty" style="padding:28px"><p>No recipients in this view.</p></div>{{end}}
+  </div>
+{{end}}
+{{end}}

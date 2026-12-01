@@ -4348,3 +4348,46 @@ which sender identity was used, how many messages of each sequence email were
 marked sent, whom every attempt targeted, and how it ended. Future messages also
 carry the saved contact signature, while safely rejected requests can recover
 without corrupting audit history or risking retries of ambiguous/accepted mail.
+
+## 2026-12-01 — Mail Studio: Customizable Outreach With Unified Inbox
+
+**Role:** Full-stack Delivery and Deployment Coordinator
+
+**Delivered:** New standalone app `apps/mail-studio` (own Go module, own
+PostgreSQL, own login), per ADR `2026-12-01-standalone-mail-studio`. Users
+design placeholders with fallbacks, add clients manually or by dropping an
+Excel/CSV file and mapping columns to placeholders (unmapped columns can become
+new placeholders), connect Gmail or Zoho mailboxes with OAuth client ID, secret
+and refresh token (AES-256-GCM at rest), and build campaigns that stay drafts
+until a human approves the exact audience. Sending is paced, rotates accounts,
+honours daily limits and opt-outs, and never auto-retries unknown outcomes. A
+unified inbox merges recent mail from every account, flags client replies,
+renders bodies in a sandboxed frame and supports threaded replies.
+
+**Checks Run:** `gofmt -l`, `go vet ./...`, `go test ./...` (mailer, merge,
+sheet, web) all pass offline. A full HTTP + worker end-to-end test passed
+against a disposable local PostgreSQL 14 with a fake provider. The browser was
+checked locally for login, overview, template preview, real `.xlsx` import and
+mapping, accounts and campaign pages; two UI bugs found there were fixed. The
+agent-context guardrail passes; routing eval gaps are unchanged at 16.
+`git diff --check` is clean for the new files.
+
+**Business Value / Plan Fit:** Gives the team a general outreach and reply
+workspace for any client list without touching the restaurant pipeline.
+
+**Risks / Follow-ups:** The VM root disk is 99% full (about 1.8 GB free),
+which threatens every service on it. Outbound SMTP is blocked, so only HTTPS
+providers work. Gmail refresh tokens from an OAuth app in Testing status expire
+after 7 days. The host is an sslip.io name until DNS for a custom domain exists.
+Live Gmail/Zoho calls were not exercised because no real mailbox was connected.
+
+**Deployment / Approval State:** Deployed on 2026-12-01 at the user's request
+as compose project `mailstudio` (`127.0.0.1:18095`, own `postgres:16-alpine`
+volume, release `20261201-4b913e3a59` under `/opt/tuvi/mailstudio/releases`),
+behind a new Caddy host `https://mailstudio.170.64.154.143.sslip.io` (Let's
+Encrypt). The Caddyfile backup is retained as
+`/etc/caddy/Caddyfile.prev-mailstudio-20261201T043855Z`. Secrets were generated
+on the VM into `/opt/tuvi/env/mailstudio.env` (0600). One admin login exists;
+its password is in the local, git-ignored `apps/mail-studio/.secrets/`. No
+platform container, env file, database or migration changed; existing sites
+returned 200 afterwards. Nothing is committed.

@@ -1,0 +1,28 @@
+{{define "content"}}
+<div class="page-head">
+  <div><h1>Import clients from Excel</h1><p>Drop a spreadsheet, then choose which column holds the email address and which columns fill each placeholder. Nothing is saved until you confirm the mapping.</p></div>
+</div>
+<div class="grid-main">
+  <form method="post" action="/import" enctype="multipart/form-data" class="card" id="upload-form">
+    <div class="card-body">
+      <input type="hidden" name="_csrf" value="{{.CSRF}}">
+      <label class="dropzone" id="dropzone" for="file">
+        <svg viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M4 16v4h16v-4"/></svg>
+        <div class="big" id="drop-label">Drop your Excel or CSV file here</div>
+        <div class="muted small">or click to choose · .xlsx, .csv, .tsv · up to 20 MB and 50,000 rows</div>
+        <input id="file" name="file" type="file" accept=".xlsx,.xlsm,.csv,.tsv,.txt,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv" required>
+      </label>
+      <div class="form-actions" style="margin-top:16px"><button class="btn btn-primary" type="submit" id="upload-button">Upload and map columns</button></div>
+    </div>
+  </form>
+  <div class="card"><div class="card-body help">
+    <h3>Preparing the sheet</h3>
+    <ol>
+      <li>Put column names in the first row, e.g. <i>Email</i>, <i>First name</i>, <i>Company</i>.</li>
+      <li>One client per row. Rows without a valid email are reported and skipped.</li>
+      <li>Only the first visible sheet is read. Old <code>.xls</code> files: re-save as <code>.xlsx</code>.</li>
+      <li>Columns you don't map can become new placeholders on the next screen.</li>
+    </ol>
+  </div></div>
+</div>
+{{end}}

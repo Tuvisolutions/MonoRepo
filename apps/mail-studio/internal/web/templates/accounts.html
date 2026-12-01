@@ -1,0 +1,38 @@
+{{define "content"}}
+<div class="page-head">
+  <div><h1>Email accounts</h1><p>Mailboxes connected over HTTPS with OAuth (client ID, client secret, refresh token). They send campaign emails and feed the shared inbox. Credentials are encrypted before they're stored and are never shown again.</p></div>
+  <div class="actions"><a class="btn" href="/accounts/new?provider=zoho">Connect Zoho</a><a class="btn btn-primary" href="/accounts/new">Connect Gmail</a></div>
+</div>
+<div class="card">
+{{if .Data.Accounts}}
+  <div class="table-wrap"><table>
+    <thead><tr><th>Mailbox</th><th>Provider</th><th>Status</th><th class="num">Sent today</th><th>Test send</th><th></th></tr></thead>
+    <tbody>
+    {{range .Data.Accounts}}
+      <tr>
+        <td><a href="/accounts/{{.ID}}"><b>{{.Email}}</b></a><div class="cell-sub">{{if .Label}}{{.Label}} · {{end}}{{if .FromName}}From “{{.FromName}}”{{else}}No display name{{end}}{{if not .Enabled}} · <b>disabled</b>{{end}}</div></td>
+        <td class="nowrap"><span class="tag {{.Provider}}">{{provider .Provider}}</span>{{if .Region}} <span class="cell-sub">.{{.Region}}</span>{{end}}</td>
+        <td style="max-width:300px"><span class="badge {{.Status}}">{{if eq .Status "ok"}}connected{{else}}{{.Status}}{{end}}</span>{{with .StatusMessage}}<div class="cell-sub">{{.}}</div>{{end}}{{if .VerifiedAt}}<div class="cell-sub">Checked {{ago .VerifiedAt.UTC}}</div>{{end}}</td>
+        <td class="num">{{.SentToday}} / {{.DailyLimit}}</td>
+        <td>
+          <form method="post" action="/accounts/{{.ID}}/test" style="display:flex;gap:6px" data-confirm="Send a real test email from {{.Email}}?">
+            <input type="hidden" name="_csrf" value="{{$.CSRF}}">
+            <input type="email" name="to" placeholder="you@company.com" aria-label="Test recipient" required style="padding:5px 8px;min-width:170px">
+            <button class="btn btn-sm" type="submit">Send</button>
+          </form>
+        </td>
+        <td class="nowrap num">
+          <form method="post" action="/accounts/{{.ID}}/verify" class="inline-form"><input type="hidden" name="_csrf" value="{{$.CSRF}}"><button class="btn btn-sm" type="submit">Check connection</button></form>
+          <a class="btn btn-sm" href="/accounts/{{.ID}}">Edit</a>
+        </td>
+      </tr>
+    {{end}}
+    </tbody>
+  </table></div>
+{{else}}
+  <div class="empty"><h3>No mailboxes connected</h3><p>Connect a Gmail or Zoho Mail account to send campaigns and read replies here.</p>
+    <div class="actions" style="justify-content:center"><a class="btn" href="/accounts/new?provider=zoho">Connect Zoho</a><a class="btn btn-primary" href="/accounts/new">Connect Gmail</a></div></div>
+{{end}}
+</div>
+<p class="small muted" style="margin-top:14px">Sending uses the provider's HTTPS API, not SMTP, because this server's network blocks outbound SMTP ports. Campaigns rotate across the accounts you attach and respect each account's daily limit.</p>
+{{end}}

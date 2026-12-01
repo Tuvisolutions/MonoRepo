@@ -1,0 +1,69 @@
+{{define "content"}}
+<div class="page-head">
+  <div>
+    <h1>Placeholders</h1>
+    <p>Placeholders are the fields you personalise emails with. Write <code>{{"{{"}}key{{"}}"}}</code> in a template, or <code>{{"{{"}}key | fallback{{"}}"}}</code> to choose a default inline. Each client stores a value for every placeholder, usually from an Excel column.</p>
+  </div>
+</div>
+
+<div class="grid-main">
+  <div class="card">
+    <div class="card-head"><div><h2>Your placeholders</h2><p>Click a token to copy it.</p></div></div>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Token</th><th>Label</th><th>Fallback when empty</th><th></th></tr></thead>
+      <tbody>
+      {{range .Data.Placeholders}}
+        <tr>
+          <td class="nowrap"><span class="chip" data-copy="{{"{{"}}{{.Key}}{{"}}"}}">{{"{{"}}{{.Key}}{{"}}"}}</span></td>
+          {{if .IsSystem}}
+            <td>{{.Label}}</td>
+            <td class="muted small">Always the recipient's address</td>
+            <td class="nowrap"><span class="badge plain">built-in</span></td>
+          {{else}}
+            <td colspan="3">
+              <form method="post" action="/placeholders/{{.Key}}" class="field-row" style="grid-template-columns: 1fr 1fr auto; align-items:center">
+                <input type="hidden" name="_csrf" value="{{$.CSRF}}">
+                <input type="text" name="label" value="{{.Label}}" aria-label="Label for {{.Key}}" maxlength="120" required>
+                <input type="text" name="fallback" value="{{.Fallback}}" aria-label="Fallback for {{.Key}}" placeholder="(leave blank: no fallback)" maxlength="500">
+                <span class="nowrap">
+                  <button class="btn btn-sm" type="submit">Save</button>
+                  <button class="btn-link danger" type="submit" formaction="/placeholders/{{.Key}}/delete" data-confirm="Delete {{"{{"}}{{.Key}}{{"}}"}}? Stored client values for it are removed too.">Delete</button>
+                </span>
+              </form>
+            </td>
+          {{end}}
+        </tr>
+      {{end}}
+      </tbody>
+    </table></div>
+  </div>
+
+  <div class="stack">
+    <div class="card">
+      <div class="card-head"><h2>Add a placeholder</h2></div>
+      <div class="card-body">
+        <form method="post" action="/placeholders">
+          <input type="hidden" name="_csrf" value="{{.CSRF}}">
+          <div class="field">
+            <label for="label">Label</label>
+            <input id="label" name="label" type="text" placeholder="e.g. City" required maxlength="120" data-slug-target="key">
+          </div>
+          <div class="field">
+            <label for="key">Key <span class="hint">Lowercase letters, numbers, underscores. Used as <code>{{"{{"}}key{{"}}"}}</code>.</span></label>
+            <input id="key" name="key" type="text" class="mono" placeholder="city" pattern="[a-z][a-z0-9_]{0,47}" maxlength="48">
+          </div>
+          <div class="field">
+            <label for="fallback">Fallback <span class="hint">Used when a client has no value, e.g. "there" for first names.</span></label>
+            <input id="fallback" name="fallback" type="text" maxlength="500">
+          </div>
+          <button class="btn btn-primary" type="submit">Add placeholder</button>
+        </form>
+      </div>
+    </div>
+    <div class="card"><div class="card-body help">
+      <h3>Tip</h3>
+      <p>Placeholders can also be created while importing: any spreadsheet column you don't map can become a new placeholder in one click.</p>
+    </div></div>
+  </div>
+</div>
+{{end}}

@@ -1,0 +1,35 @@
+{{define "content"}}
+<div class="page-head">
+  <div><a class="crumb" href="/clients">← Clients</a><h1>Do-not-contact</h1><p>Anyone who asks not to be emailed goes here. These addresses are removed from every campaign when it's approved, whichever list they're in.</p></div>
+</div>
+<div class="grid-main">
+  <div class="card">
+  {{if .Data.OptOuts}}
+    <div class="table-wrap"><table>
+      <thead><tr><th>Email</th><th>Note</th><th>Added</th><th></th></tr></thead>
+      <tbody>
+      {{range .Data.OptOuts}}
+        <tr>
+          <td>{{.Email}}</td><td class="muted small">{{.Note}}</td><td class="nowrap muted small">{{ago .CreatedAt}}</td>
+          <td class="num"><form method="post" action="/optouts/delete" data-confirm="Allow emails to {{.Email}} again?"><input type="hidden" name="_csrf" value="{{$.CSRF}}"><input type="hidden" name="email" value="{{.Email}}"><button class="btn-link" type="submit">Remove</button></form></td>
+        </tr>
+      {{end}}
+      </tbody>
+    </table></div>
+  {{else}}
+    <div class="empty"><h3>Nobody has opted out</h3><p>Add addresses when someone replies asking to stop.</p></div>
+  {{end}}
+  </div>
+  <div class="card">
+    <div class="card-head"><h2>Add addresses</h2></div>
+    <div class="card-body">
+      <form method="post" action="/optouts">
+        <input type="hidden" name="_csrf" value="{{.CSRF}}">
+        <div class="field"><label for="emails">Emails <span class="hint">One per line, or separated by commas.</span></label><textarea id="emails" name="emails" rows="5" required></textarea></div>
+        <div class="field"><label for="note">Note <span class="hint">Optional, e.g. "Replied: not interested".</span></label><input id="note" name="note" type="text" maxlength="500"></div>
+        <button class="btn btn-primary" type="submit">Add to do-not-contact</button>
+      </form>
+    </div>
+  </div>
+</div>
+{{end}}

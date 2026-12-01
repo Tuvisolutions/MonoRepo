@@ -1,0 +1,53 @@
+{{define "content"}}
+{{$c := .Data.Client}}
+<div class="page-head">
+  <div><a class="crumb" href="/clients{{if $c.ListID}}?list={{$c.ListID}}{{end}}">← Clients</a><h1>{{if .Data.IsNew}}Add client{{else}}{{$c.Email}}{{end}}</h1>
+  {{if not .Data.IsNew}}<p>Added {{datetime $c.CreatedAt}} · {{if eq $c.Source "import"}}imported{{else}}added manually{{end}}</p>{{end}}</div>
+  {{if not .Data.IsNew}}
+  <div class="actions">
+    <form method="post" action="/clients/{{$c.ID}}/optout" class="inline-form">
+      <input type="hidden" name="_csrf" value="{{.CSRF}}">
+      {{if $c.OptedOut}}<button class="btn" type="submit">Allow emails again</button>{{else}}<button class="btn" type="submit" data-confirm="Mark {{$c.Email}} as do-not-contact? They'll be excluded from every campaign.">Mark do-not-contact</button>{{end}}
+    </form>
+    <form method="post" action="/clients/delete" class="inline-form" data-confirm="Delete this client?">
+      <input type="hidden" name="_csrf" value="{{.CSRF}}"><input type="hidden" name="ids" value="{{$c.ID}}"><input type="hidden" name="back" value="/clients">
+      <button class="btn btn-danger" type="submit">Delete</button>
+    </form>
+  </div>
+  {{end}}
+</div>
+{{if $c.OptedOut}}<div class="notice warn" style="margin-bottom:16px">This address is on the do-not-contact list, so campaigns skip it.</div>{{end}}
+{{with .Data.Errors}}<div class="notice err errors"><ul>{{range .}}<li>{{.}}</li>{{end}}</ul></div>{{end}}
+<form method="post" action="{{if .Data.IsNew}}/clients{{else}}/clients/{{$c.ID}}{{end}}" class="card" style="max-width:760px">
+  <div class="card-body">
+    <input type="hidden" name="_csrf" value="{{.CSRF}}">
+    <div class="field-row">
+      <div class="field">
+        <label for="email">Email <span class="token">{{"{{"}}email{{"}}"}}</span></label>
+        <input id="email" name="email" type="email" value="{{$c.Email}}" required maxlength="320" {{if .Data.IsNew}}autofocus{{end}}>
+      </div>
+      <div class="field">
+        <label for="list_id">List</label>
+        <select id="list_id" name="list_id" required>
+          {{range .Data.Lists}}<option value="{{.ID}}" {{if eq .ID $c.ListID}}selected{{end}}>{{.Name}}</option>{{end}}
+        </select>
+      </div>
+    </div>
+    <hr>
+    <div class="field-row">
+    {{range .Data.Placeholders}}{{if not .IsSystem}}
+      <div class="field">
+        <label for="f_{{.Key}}">{{.Label}} <span class="token">{{"{{"}}{{.Key}}{{"}}"}}</span></label>
+        <input id="f_{{.Key}}" name="f_{{.Key}}" type="text" value="{{field $c.Fields .Key}}" maxlength="2000" {{if .Fallback}}placeholder="Fallback: {{.Fallback}}"{{end}}>
+      </div>
+    {{end}}{{end}}
+    </div>
+    <div class="form-actions">
+      <button class="btn btn-primary" type="submit">Save client</button>
+      {{if .Data.IsNew}}<button class="btn" type="submit" name="again" value="1">Save and add another</button>{{end}}
+      <a class="btn" href="/clients">Cancel</a>
+      <a class="btn-link" href="/placeholders" style="margin-left:auto">Need another field? Add a placeholder</a>
+    </div>
+  </div>
+</form>
+{{end}}

@@ -1,0 +1,83 @@
+{{define "content"}}
+{{$d := .Data}}
+<div class="page-head">
+  <div><a class="crumb" href="/import">← Upload another file</a><h1>Map columns</h1>
+  <p><b>{{$d.Import.Filename}}</b>{{with $d.Import.SheetName}} · sheet “{{.}}”{{end}} · {{$d.Import.RowCount}} {{plural $d.Import.RowCount "row" "rows"}} · {{len $d.Columns}} columns</p></div>
+</div>
+{{with $d.Problems}}<div class="notice err errors"><b>Check these:</b><ul>{{range .}}<li>{{.}}</li>{{end}}</ul></div>{{end}}
+<form method="post" action="/import/{{$d.Import.ID}}" class="stack" id="map-form">
+  <input type="hidden" name="_csrf" value="{{.CSRF}}">
+  <div class="card">
+    <div class="card-head"><div><h2>1 · Match placeholders to columns</h2><p>We guessed from the column names. The email column is required.</p></div></div>
+    <div class="table-wrap"><table class="map-table">
+      <thead><tr><th>Placeholder</th><th>Spreadsheet column</th><th>Sample values</th></tr></thead>
+      <tbody>
+      {{range $d.Rows}}
+        <tr>
+          <td class="nowrap"><span class="token">{{"{{"}}{{.Key}}{{"}}"}}</span><div class="cell-sub">{{.Label}}{{if .IsSystem}} · required{{end}}</div></td>
+          <td>
+            <select name="map_{{.Key}}" data-map-select {{if .IsSystem}}required{{end}}>
+              <option value="">{{if .IsSystem}}Choose the email column…{{else}}— leave empty —{{end}}</option>
+              {{$sel := .Selected}}{{range $d.Columns}}<option value="{{.Index}}" data-samples="{{join .Samples "  ·  "}}" {{if eq .Index $sel}}selected{{end}}>{{.Header}}</option>{{end}}
+            </select>
+          </td>
+          <td class="samples" data-samples-out></td>
+        </tr>
+      {{end}}
+      </tbody>
+    </table></div>
+  </div>
+
+  {{if $d.Unmapped}}
+  <div class="card">
+    <div class="card-head"><div><h2>2 · Turn other columns into placeholders</h2><p>Tick a column to keep its values as a new placeholder you can use in emails.</p></div></div>
+    <div class="table-wrap"><table class="map-table">
+      <thead><tr><th style="width:36px"></th><th>Column</th><th>New placeholder key</th><th>Samples</th><th class="num">Filled</th></tr></thead>
+      <tbody>
+      {{range $d.Unmapped}}
+        <tr>
+          <td><input type="checkbox" name="new_{{.Index}}" value="1" id="new_{{.Index}}" data-new-toggle="newkey_{{.Index}}" aria-label="Create a placeholder from {{.Header}}"></td>
+          <td><label for="new_{{.Index}}" style="margin:0">{{.Header}}</label></td>
+          <td><input type="text" name="newkey_{{.Index}}" id="newkey_{{.Index}}" value="{{.Suggest}}" class="mono" pattern="[a-z][a-z0-9_]{0,47}" maxlength="48" disabled style="max-width:220px;padding:5px 8px"></td>
+          <td class="samples">{{range .Samples}}<span>{{.}}</span>{{end}}</td>
+          <td class="num"><span class="pill-num">{{.Filled}}</span></td>
+        </tr>
+      {{end}}
+      </tbody>
+    </table></div>
+  </div>
+  {{end}}
+
+  <div class="card">
+    <div class="card-head"><h2>{{if $d.Unmapped}}3{{else}}2{{end}} · Where should these clients go?</h2></div>
+    <div class="card-body">
+      <div class="field-row">
+        <div class="field">
+          <label class="check"><input type="radio" name="list_mode" value="new" checked data-list-mode> New list</label>
+          <input type="text" name="new_list_name" value="{{$d.DefaultList}}" maxlength="120" aria-label="New list name" data-list-new>
+        </div>
+        <div class="field">
+          <label class="check"><input type="radio" name="list_mode" value="existing" data-list-mode> Existing list</label>
+          <select name="list_id" aria-label="Existing list" data-list-existing disabled>
+            {{range $d.Lists}}<option value="{{.ID}}">{{.Name}} ({{.ClientCount}})</option>{{end}}
+          </select>
+        </div>
+      </div>
+      <div class="field">
+        <label>If an email is already in that list</label>
+        <label class="check"><input type="radio" name="duplicates" value="merge" checked> Update it with the spreadsheet's non-empty values</label>
+        <label class="check"><input type="radio" name="duplicates" value="skip"> Leave the existing client unchanged</label>
+      </div>
+      <div class="form-actions"><button class="btn btn-primary" type="submit">Import {{$d.Import.RowCount}} {{plural $d.Import.RowCount "row" "rows"}}</button><a class="btn" href="/import">Cancel</a></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-head"><div><h2>File preview</h2><p>First {{len $d.Preview}} rows.</p></div></div>
+    <div class="table-wrap"><table>
+      <thead><tr>{{range $d.Columns}}<th>{{.Header}}</th>{{end}}</tr></thead>
+      <tbody>{{range $d.Preview}}<tr>{{range .}}<td class="truncate">{{.}}</td>{{end}}</tr>{{end}}</tbody>
+    </table></div>
+  </div>
+</form>
+{{end}}

@@ -1,0 +1,53 @@
+{{define "content"}}
+{{$c := .Data.Campaign}}
+<div class="page-head">
+  <div><a class="crumb" href="{{if .Data.IsNew}}/campaigns{{else}}/campaigns/{{$c.ID}}{{end}}">← {{if .Data.IsNew}}Campaigns{{else}}Back to draft{{end}}</a><h1>{{if .Data.IsNew}}New campaign{{else}}Edit draft{{end}}</h1>
+  <p>Saving creates a draft. You'll see rendered emails for real recipients before anything is sent.</p></div>
+</div>
+{{with .Data.Errors}}<div class="notice err errors"><ul>{{range .}}<li>{{.}}</li>{{end}}</ul></div>{{end}}
+<form method="post" action="{{if .Data.IsNew}}/campaigns{{else}}/campaigns/{{$c.ID}}{{end}}" class="card" style="max-width:820px">
+  <div class="card-body">
+    <input type="hidden" name="_csrf" value="{{.CSRF}}">
+    <div class="field"><label for="name">Campaign name</label><input id="name" name="name" type="text" value="{{$c.Name}}" required maxlength="160" placeholder="e.g. December café outreach"></div>
+    <div class="field-row">
+      <div class="field">
+        <label for="template_id">Template</label>
+        {{if .Data.Templates}}
+        <select id="template_id" name="template_id" required>
+          <option value="">Choose…</option>
+          {{range .Data.Templates}}<option value="{{.ID}}" {{if eq .ID $c.TemplateID}}selected{{end}}>{{.Name}}</option>{{end}}
+        </select>
+        {{else}}<div class="notice warn">No templates yet. <a href="/templates/new">Write one first.</a></div>{{end}}
+      </div>
+      <div class="field">
+        <label for="audience">Send to</label>
+        <select id="audience" name="audience" required>
+          <option value="">Choose…</option>
+          {{range .Data.Lists}}<option value="{{.ID}}" {{if and (not $c.AllLists) (eq .ID $c.ListID)}}selected{{end}}>{{.Name}} ({{.ClientCount}})</option>{{end}}
+          <option value="all" {{if $c.AllLists}}selected{{end}}>Every list (each address once)</option>
+        </select>
+      </div>
+    </div>
+    <div class="field">
+      <label>Send from <span class="hint">With several accounts, emails rotate between them and each respects its daily limit.</span></label>
+      {{if .Data.Accounts}}
+        {{range .Data.Accounts}}
+        <label class="check"><input type="checkbox" name="account_ids" value="{{.ID}}" {{if contains $c.AccountIDs .ID}}checked{{end}} {{if or (not .Enabled) (eq .Status "error")}}disabled{{end}}>
+          <span><b>{{.Email}}</b> <span class="tag {{.Provider}}">{{provider .Provider}}</span> <span class="cell-sub">{{.SentToday}}/{{.DailyLimit}} today{{if not .Enabled}} · disabled{{end}}{{if eq .Status "error"}} · credentials rejected{{end}}</span></span></label>
+        {{end}}
+      {{else}}<div class="notice warn">No email accounts connected. <a href="/accounts/new">Connect one first.</a></div>{{end}}
+    </div>
+    <div class="field-row">
+      <div class="field">
+        <label for="delay_seconds">Gap between emails (seconds) <span class="hint">60–180 looks natural and protects your sender reputation.</span></label>
+        <input id="delay_seconds" name="delay_seconds" type="number" min="5" max="3600" value="{{$c.DelaySeconds}}" required>
+      </div>
+      <div class="field">
+        <label>Missing values</label>
+        <label class="check"><input type="checkbox" name="skip_missing" value="1" {{if $c.SkipMissing}}checked{{end}}> Skip clients missing a placeholder value that has no fallback</label>
+      </div>
+    </div>
+    <div class="form-actions"><button class="btn btn-primary" type="submit">Save draft and preview</button><a class="btn" href="/campaigns">Cancel</a></div>
+  </div>
+</form>
+{{end}}

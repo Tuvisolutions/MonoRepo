@@ -51,6 +51,7 @@ the contents of missing docs. The Phase 2 guide/backlog are currently absent.
 | `template/` | Public personalized restaurant renderer and three templates | `template/AGENTS.md` |
 | `web/` | Canonical Tuvi corporate Next.js site | `web/AGENTS.md` |
 | `apps/restaurant-services-catalog/` | Standalone static Vite catalog | `apps/restaurant-services-catalog/AGENTS.md` |
+| `apps/mail-studio/` | Standalone outreach tool: placeholders, Excel import, Gmail/Zoho inbox, own DB | `apps/mail-studio/AGENTS.md` |
 | `voice-sales-agent/` | Browser/voice runtime for corporate and restaurant modes | `voice-sales-agent/AGENTS.md` |
 | `andre-voice-agent/` | Legacy real-estate voice prototype with active outbound-call code | `andre-voice-agent/AGENTS.md` |
 | `ocr-electrical-poc/` | Standalone electrical-image OCR proof of concept | `ocr-electrical-poc/AGENTS.md` |

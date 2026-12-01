@@ -1,0 +1,62 @@
+{{define "content"}}
+{{$d := .Data}}
+<div class="page-head">
+  <div><h1>Clients</h1><p>{{$d.Total}} {{plural $d.Total "client" "clients"}}{{if $d.Query}} matching “{{$d.Query}}”{{end}}. Clients live in lists; a campaign sends to one list or to all of them.</p></div>
+  <div class="actions">
+    <a class="btn" href="/lists">Manage lists</a>
+    <a class="btn" href="/optouts">Do-not-contact</a>
+    <a class="btn" href="/import">Import Excel</a>
+    <a class="btn btn-primary" href="/clients/new{{if $d.ListID}}?list={{$d.ListID}}{{end}}">Add client</a>
+  </div>
+</div>
+<div class="card">
+  <form method="get" action="/clients" class="inbox-filters">
+    <select name="list" aria-label="List" data-autosubmit>
+      <option value="">All lists</option>
+      {{range $d.Lists}}<option value="{{.ID}}" {{if eq .ID $d.ListID}}selected{{end}}>{{.Name}} ({{.ClientCount}})</option>{{end}}
+    </select>
+    <input type="search" name="q" value="{{$d.Query}}" placeholder="Search email or any field" aria-label="Search">
+    <button class="btn btn-sm" type="submit">Search</button>
+    {{if or $d.Query $d.ListID}}<a class="btn-link" href="/clients">Clear</a>{{end}}
+  </form>
+  {{if $d.Clients}}
+  <form method="post" action="/clients/delete" id="bulk-form" data-confirm="Delete the selected clients? This can't be undone.">
+    <input type="hidden" name="_csrf" value="{{.CSRF}}">
+    <input type="hidden" name="back" value="{{$d.Back}}">
+    <div class="table-wrap"><table>
+      <thead><tr>
+        <th style="width:32px"><input type="checkbox" data-select-all aria-label="Select all"></th>
+        <th>Email</th>
+        {{range $d.Columns}}<th>{{.Label}}</th>{{end}}
+        <th>List</th><th>Added</th>
+      </tr></thead>
+      <tbody>
+      {{range $d.Clients}}
+        <tr>
+          <td><input type="checkbox" name="ids" value="{{.ID}}" aria-label="Select {{.Email}}"></td>
+          <td><a href="/clients/{{.ID}}">{{.Email}}</a>{{if .OptedOut}} <span class="badge error">do not contact</span>{{end}}</td>
+          {{$c := .}}{{range $d.Columns}}<td class="truncate">{{field $c.Fields .Key}}</td>{{end}}
+          <td class="nowrap"><span class="tag">{{.ListName}}</span></td>
+          <td class="nowrap muted small">{{ago .CreatedAt}}</td>
+        </tr>
+      {{end}}
+      </tbody>
+    </table></div>
+    <div class="pager">
+      <span><button class="btn btn-sm btn-danger" type="submit" data-bulk-button disabled>Delete selected</button></span>
+      <span>
+        Page {{$d.Page}} of {{$d.Pages}}
+        {{with $d.PrevURL}}<a class="btn btn-sm" href="{{.}}">← Prev</a>{{end}}
+        {{with $d.NextURL}}<a class="btn btn-sm" href="{{.}}">Next →</a>{{end}}
+      </span>
+    </div>
+  </form>
+  {{else}}
+  <div class="empty">
+    <h3>{{if or $d.Query $d.ListID}}No clients match{{else}}No clients yet{{end}}</h3>
+    <p>Drop an Excel or CSV file to add many at once, or add one by hand.</p>
+    <a class="btn btn-primary" href="/import">Import Excel</a>
+  </div>
+  {{end}}
+</div>
+{{end}}

@@ -14,6 +14,7 @@ Run commands from the repository root unless noted otherwise.
 | `8081` | Swagger UI |
 | `8000` | Voice sales agent |
 | `5173` | Restaurant services catalog |
+| `8095` | Mail Studio (production binds `127.0.0.1:18095` behind Caddy) |
 
 ## Long-running services
 
@@ -27,6 +28,7 @@ Run commands from the repository root unless noted otherwise.
 | Corporate website | `npm --prefix web run dev -- -p 3001` | Marketing pages, consultation booking, and digital-footprint AI review. |
 | Restaurant template | `cd template && npm run dev` | Public restaurant/demo renderer. |
 | Voice agent | `cd voice-sales-agent && make dev` | Corporate and restaurant browser voice runtime. |
+| Mail Studio | `cd apps/mail-studio && go run ./cmd/mailstudio` | Standalone outreach tool with its own PostgreSQL and login: placeholders, Excel/CSV import with column mapping, Gmail/Zoho OAuth mailboxes, approval-gated campaigns, unified inbox. See `apps/mail-studio/README.md`. |
 
 Restaurant media/menu OCR is retired from the supported and deployed stack;
 there is no restaurant OCR service, one-shot job, cron, or provider

@@ -1,0 +1,52 @@
+{{define "content"}}
+{{$s := .Data.Stats}}
+<div class="page-head">
+  <div>
+    <h1>Overview</h1>
+    <p>Design placeholders, load clients from Excel, connect Gmail or Zoho mailboxes, then send reviewed campaigns and follow replies in one inbox.</p>
+  </div>
+  <div class="actions">
+    <a class="btn" href="/inbox">Open inbox</a>
+    <a class="btn btn-primary" href="/campaigns/new">New campaign</a>
+  </div>
+</div>
+
+<div class="stats">
+  <div class="card stat"><div class="num">{{$s.Clients}}</div><div class="lbl">Clients in {{$s.Lists}} {{plural $s.Lists "list" "lists"}}</div></div>
+  <div class="card stat"><div class="num">{{$s.VerifiedAccounts}}<span class="muted" style="font-size:1rem"> / {{$s.Accounts}}</span></div><div class="lbl">Connected mailboxes</div></div>
+  <div class="card stat"><div class="num">{{$s.SentToday}}</div><div class="lbl">Emails sent today</div></div>
+  <div class="card stat"><div class="num">{{$s.Sending}}</div><div class="lbl">{{plural $s.Sending "Campaign" "Campaigns"}} sending now</div></div>
+</div>
+
+<div class="grid-2">
+  <div class="card">
+    <div class="card-head"><div><h2>Setup checklist</h2><p>Work top to bottom; each step unlocks the next.</p></div></div>
+    <div class="card-body" style="padding-top:6px;padding-bottom:6px">
+      <ul class="steps">
+        <li><span class="tick {{if gt $s.Accounts 0}}done{{end}}">✓</span><span class="grow"><b>Connect an email account</b><br><span class="small muted">Gmail or Zoho with client ID, secret and refresh token.</span></span><a class="btn btn-sm" href="/accounts/new">Connect</a></li>
+        <li><span class="tick {{if gt $s.CustomPlaceholders 0}}done{{end}}">✓</span><span class="grow"><b>Design placeholders</b><br><span class="small muted">Fields like <code>{{"{{"}}first_name{{"}}"}}</code> you can drop into emails.</span></span><a class="btn btn-sm" href="/placeholders">Edit</a></li>
+        <li><span class="tick {{if gt $s.Clients 0}}done{{end}}">✓</span><span class="grow"><b>Add clients</b><br><span class="small muted">Drop an Excel sheet and map its columns, or add people by hand.</span></span><a class="btn btn-sm" href="/import">Import</a></li>
+        <li><span class="tick {{if gt $s.Templates 0}}done{{end}}">✓</span><span class="grow"><b>Write a template</b><br><span class="small muted">Subject and body with live preview.</span></span><a class="btn btn-sm" href="/templates/new">Write</a></li>
+        <li><span class="tick {{if gt $s.Campaigns 0}}done{{end}}">✓</span><span class="grow"><b>Review and approve a campaign</b><br><span class="small muted">Nothing sends until you approve it.</span></span><a class="btn btn-sm" href="/campaigns/new">Create</a></li>
+      </ul>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-head"><div><h2>Recent campaigns</h2><p>{{$s.SentTotal}} emails sent in total.</p></div><a class="btn btn-sm" href="/campaigns">All campaigns</a></div>
+    {{if .Data.Campaigns}}
+    <div class="table-wrap"><table>
+      <tbody>
+      {{range .Data.Campaigns}}
+        <tr>
+          <td><a href="/campaigns/{{.ID}}"><b>{{.Name}}</b></a><div class="cell-sub">{{if .ListName}}{{.ListName}}{{else if .AllLists}}All lists{{else}}—{{end}} · {{ago .CreatedAt}}</div></td>
+          <td class="num"><span class="badge {{.Status}}">{{.Status}}</span><div class="cell-sub">{{.Counts.Sent}} / {{.Counts.Total}} sent</div></td>
+        </tr>
+      {{end}}
+      </tbody>
+    </table></div>
+    {{else}}
+    <div class="empty"><h3>No campaigns yet</h3><p>Once you have a template and clients, create your first campaign.</p></div>
+    {{end}}
+  </div>
+</div>
+{{end}}

@@ -1,0 +1,30 @@
+{{define "content"}}
+<div class="page-head">
+  <div><h1>Campaigns</h1><p>A campaign sends one template to a list through your connected mailboxes. Drafts never send; you review a rendered preview and approve first.</p></div>
+  <div class="actions"><a class="btn btn-primary" href="/campaigns/new">New campaign</a></div>
+</div>
+<div class="card">
+{{if .Data.Campaigns}}
+  <div class="table-wrap"><table>
+    <thead><tr><th>Campaign</th><th>Audience</th><th>Status</th><th style="width:220px">Progress</th><th>Created</th></tr></thead>
+    <tbody>
+    {{range .Data.Campaigns}}
+      <tr>
+        <td><a href="/campaigns/{{.ID}}"><b>{{.Name}}</b></a><div class="cell-sub">{{if .TemplateName}}{{.TemplateName}}{{else}}No template{{end}}</div></td>
+        <td>{{if .AllLists}}All lists{{else if .ListName}}{{.ListName}}{{else}}—{{end}}</td>
+        <td><span class="badge {{.Status}}">{{.Status}}</span></td>
+        <td>{{if ne .Status "draft"}}
+          <div class="progress" title="{{.Counts.Sent}} sent, {{.Counts.Failed}} failed, {{.Counts.Skipped}} skipped of {{.Counts.Total}}">
+            {{$t := .Counts.Total}}{{if gt $t 0}}<span class="p-sent" style="width:{{pct .Counts.Sent $t}}%"></span><span class="p-failed" style="width:{{pct .Counts.Failed $t}}%"></span><span class="p-skipped" style="width:{{pct .Counts.Skipped $t}}%"></span>{{end}}
+          </div><div class="cell-sub">{{.Counts.Sent}} / {{.Counts.Total}} sent{{if .Counts.Failed}} · {{.Counts.Failed}} failed{{end}}</div>
+        {{else}}<span class="muted small">Not approved</span>{{end}}</td>
+        <td class="nowrap muted small">{{ago .CreatedAt}}</td>
+      </tr>
+    {{end}}
+    </tbody>
+  </table></div>
+{{else}}
+  <div class="empty"><h3>No campaigns yet</h3><p>You'll need a connected account, a template and some clients.</p><a class="btn btn-primary" href="/campaigns/new">New campaign</a></div>
+{{end}}
+</div>
+{{end}}

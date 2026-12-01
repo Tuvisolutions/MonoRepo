@@ -1,0 +1,10 @@
+# Runtime-only image around a binary cross-compiled elsewhere
+# (GOOS=linux GOARCH=amd64 CGO_ENABLED=0). Used on the VM so no toolchain,
+# module download or build cache touches its nearly full disk.
+FROM alpine:3.20
+COPY mailstudio /app/mailstudio
+USER 10001:10001
+EXPOSE 8095
+HEALTHCHECK --interval=30s --timeout=5s --start-period=20s CMD ["/app/mailstudio", "healthcheck"]
+ENTRYPOINT ["/app/mailstudio"]
+CMD ["serve"]
