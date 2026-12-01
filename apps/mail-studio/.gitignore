@@ -1,0 +1,3 @@
+# Local credentials and build output never belong in git.
+.secrets/
+bin/

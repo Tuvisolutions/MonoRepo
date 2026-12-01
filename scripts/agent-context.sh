@@ -21,6 +21,7 @@ apps/andre-admin
 template
 web
 apps/restaurant-services-catalog
+apps/mail-studio
 voice-sales-agent
 andre-voice-agent
 ocr-electrical-poc
@@ -142,6 +143,10 @@ add_catalog_checks() {
   add_command "rtk npm --prefix apps/restaurant-services-catalog run build"
 }
 
+add_mailstudio_checks() {
+  add_command "rtk sh -c 'cd apps/mail-studio && gofmt -l . && go vet ./... && go test ./...'"
+}
+
 add_compose_checks() {
   add_command "rtk proxy env DATABASE_URL=postgres://example:example@localhost/example POSTGRES_PASSWORD=example TUVI_API_TOKEN=example CALL_API_SECRET=example docker compose -f infra/docker/docker-compose.yml --profile stack --profile jobs --profile voice config --quiet"
   add_command "rtk proxy env DATABASE_URL=postgres://example:example@localhost/example POSTGRES_PASSWORD=example TUVI_API_TOKEN=example CALL_API_SECRET=example docker compose -f infra/docker/docker-compose.vm.yml config --quiet"
@@ -252,6 +257,7 @@ route_path() {
     template|template/*) add_scope "template" ;;
     web|web/*) add_scope "web" ;;
     apps/restaurant-services-catalog|apps/restaurant-services-catalog/*) add_scope "apps/restaurant-services-catalog" ;;
+    apps/mail-studio|apps/mail-studio/*) add_scope "apps/mail-studio" ;;
     voice-sales-agent|voice-sales-agent/*) add_scope "voice-sales-agent" ;;
     andre-voice-agent|andre-voice-agent/*) add_scope "andre-voice-agent" ;;
     ocr-electrical-poc|ocr-electrical-poc/*) add_scope "ocr-electrical-poc" ;;
@@ -393,6 +399,14 @@ route_path() {
       add_scope "apps/restaurant-services-catalog"
       add_impact "The services catalog is an independent Vite/Node 22 static build with no separate lint or test script."
       add_catalog_checks
+      ;;
+  esac
+
+  case "$path" in
+    apps/mail-studio|apps/mail-studio/*)
+      add_scope "apps/mail-studio"
+      add_impact "Mail Studio is a standalone Go module with its own PostgreSQL; it shares no tables, env files or containers with the Tuvi platform."
+      add_mailstudio_checks
       ;;
   esac
 

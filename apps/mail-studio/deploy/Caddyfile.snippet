@@ -1,0 +1,8 @@
+# Append to /etc/caddy/Caddyfile, then `caddy validate` and `systemctl reload caddy`.
+mailstudio.170.64.154.143.sslip.io {
+	encode gzip
+	request_body {
+		max_size 25MB
+	}
+	reverse_proxy 127.0.0.1:18095
+}

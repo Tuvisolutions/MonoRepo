@@ -1,0 +1,29 @@
+{{define "content"}}
+{{$r := .Data.Result}}
+<div class="page-head">
+  <div><a class="crumb" href="/import">← Import another file</a><h1>Import complete</h1><p><b>{{.Data.Import.Filename}}</b> into <a href="/clients?list={{$r.ListID}}">{{$r.ListName}}</a> · {{datetime .Data.Import.CompletedAt}}</p></div>
+  <div class="actions"><a class="btn" href="/clients?list={{$r.ListID}}">View clients</a><a class="btn btn-primary" href="/campaigns/new?list={{$r.ListID}}">Create a campaign for this list</a></div>
+</div>
+<div class="stats">
+  <div class="card stat"><div class="num">{{$r.Added}}</div><div class="lbl">New clients</div></div>
+  <div class="card stat"><div class="num">{{$r.Updated}}</div><div class="lbl">Existing clients updated</div></div>
+  <div class="card stat"><div class="num">{{$r.Unchanged}}</div><div class="lbl">Already up to date</div></div>
+  <div class="card stat"><div class="num">{{add $r.Invalid $r.DuplicateIn}}</div><div class="lbl">Skipped ({{$r.Invalid}} invalid, {{$r.DuplicateIn}} repeated in file)</div></div>
+</div>
+<div class="grid-2">
+  <div class="card">
+    <div class="card-head"><h2>Column mapping used</h2></div>
+    <div class="card-body"><dl class="kv">{{range $k, $v := $r.Mapping}}<dt><span class="token">{{"{{"}}{{$k}}{{"}}"}}</span></dt><dd>{{$v}}</dd>{{end}}</dl>
+    {{with $r.Created}}<p class="small muted" style="margin-top:12px">New placeholders created: {{range $i, $k := .}}{{if $i}}, {{end}}<code>{{"{{"}}{{$k}}{{"}}"}}</code>{{end}}</p>{{end}}</div>
+  </div>
+  <div class="card">
+    <div class="card-head"><div><h2>Rows skipped</h2><p>Showing up to 50. Fix them in the sheet and import again; existing clients are matched by email.</p></div></div>
+    {{if $r.Problems}}
+    <div class="table-wrap"><table>
+      <thead><tr><th class="num">Row</th><th>Value</th><th>Reason</th></tr></thead>
+      <tbody>{{range $r.Problems}}<tr><td class="num">{{.Row}}</td><td class="truncate">{{if .Value}}{{.Value}}{{else}}<span class="muted">(empty)</span>{{end}}</td><td>{{.Reason}}</td></tr>{{end}}</tbody>
+    </table></div>
+    {{else}}<div class="empty" style="padding:24px"><p>Every row had a valid email.</p></div>{{end}}
+  </div>
+</div>
+{{end}}

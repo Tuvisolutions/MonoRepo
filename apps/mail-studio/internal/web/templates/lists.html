@@ -1,0 +1,43 @@
+{{define "content"}}
+<div class="page-head">
+  <div><a class="crumb" href="/clients">← Clients</a><h1>Lists</h1><p>Group clients by source, segment or campaign. The same email can sit in several lists; campaigns send once per address.</p></div>
+</div>
+<div class="grid-main">
+  <div class="card">
+    <div class="table-wrap"><table>
+      <thead><tr><th>Name</th><th class="num">Clients</th><th>Rename</th><th></th></tr></thead>
+      <tbody>
+      {{range .Data.Lists}}
+        <tr>
+          <td><a href="/clients?list={{.ID}}"><b>{{.Name}}</b></a><div class="cell-sub">Created {{ago .CreatedAt}}</div></td>
+          <td class="num">{{.ClientCount}}</td>
+          <td>
+            <form method="post" action="/lists/{{.ID}}" style="display:flex;gap:6px">
+              <input type="hidden" name="_csrf" value="{{$.CSRF}}">
+              <input type="text" name="name" value="{{.Name}}" aria-label="New name for {{.Name}}" maxlength="120" required style="padding:5px 8px">
+              <button class="btn btn-sm" type="submit">Rename</button>
+            </form>
+          </td>
+          <td class="num">
+            <form method="post" action="/lists/{{.ID}}/delete" data-prompt="Type “{{.Name}}” to delete this list and its {{.ClientCount}} {{plural .ClientCount "client" "clients"}}." data-prompt-field="confirm">
+              <input type="hidden" name="_csrf" value="{{$.CSRF}}"><input type="hidden" name="confirm" value="">
+              <button class="btn-link danger" type="submit">Delete</button>
+            </form>
+          </td>
+        </tr>
+      {{end}}
+      </tbody>
+    </table></div>
+  </div>
+  <div class="card">
+    <div class="card-head"><h2>New list</h2></div>
+    <div class="card-body">
+      <form method="post" action="/lists">
+        <input type="hidden" name="_csrf" value="{{.CSRF}}">
+        <div class="field"><label for="name">Name</label><input id="name" name="name" type="text" required maxlength="120" placeholder="e.g. Sydney cafés — Dec"></div>
+        <button class="btn btn-primary" type="submit">Create list</button>
+      </form>
+    </div>
+  </div>
+</div>
+{{end}}

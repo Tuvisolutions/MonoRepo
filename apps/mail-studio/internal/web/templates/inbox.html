@@ -1,0 +1,48 @@
+{{define "content"}}
+{{$d := .Data}}
+<div class="page-head">
+  <div><h1>Inbox</h1><p>Latest mail from every connected account in one place.{{if $d.ClientReplies}} <b>{{$d.ClientReplies}}</b> {{plural $d.ClientReplies "message is" "messages are"}} from your clients.{{end}}</p></div>
+  <div class="actions"><a class="btn" href="{{$d.RefreshURL}}">Refresh</a></div>
+</div>
+{{if not $d.Accounts}}
+<div class="card"><div class="empty"><h3>No mailboxes connected</h3><p>Connect Gmail or Zoho accounts and their inboxes appear here together.</p><a class="btn btn-primary" href="/accounts/new">Connect an account</a></div></div>
+{{else}}
+<div class="card">
+  <form method="get" action="/inbox" class="inbox-filters">
+    <select name="account" aria-label="Account" data-autosubmit>
+      <option value="">All accounts ({{len $d.Accounts}})</option>
+      {{range $d.Accounts}}<option value="{{.ID}}" {{if eq .ID $d.Account}}selected{{end}}>{{.Email}}</option>{{end}}
+    </select>
+    <input type="search" name="q" value="{{$d.Query}}" placeholder="Filter by sender, subject or text" aria-label="Filter">
+    <label class="check"><input type="checkbox" name="clients" value="1" {{if $d.ClientsOnly}}checked{{end}} data-autosubmit> Only my clients</label>
+    <label class="check"><input type="checkbox" name="unread" value="1" {{if $d.UnreadOnly}}checked{{end}} data-autosubmit> Unread</label>
+    <input type="hidden" name="limit" value="{{$d.Limit}}">
+    <button class="btn btn-sm" type="submit">Apply</button>
+  </form>
+  <div class="acct-strip">
+    {{range $d.States}}
+      <span class="acct {{if .Error}}bad{{end}}" title="{{if .Error}}{{.Error}}{{else}}{{.Count}} recent messages{{end}}">
+        <span class="tag {{.Account.Provider}}">{{if eq .Account.Provider "zoho"}}Zoho{{else}}Gmail{{end}}</span>{{.Account.Email}}
+        {{if .Error}}· couldn't load{{else}}· {{.Count}}{{end}}
+      </span>
+    {{end}}
+  </div>
+  {{range $d.States}}{{if .Error}}<div class="notice err" style="margin:12px 16px 0"><b>{{.Account.Email}}:</b> {{.Error}} <a href="/accounts/{{.Account.ID}}">Check the account</a></div>{{end}}{{end}}
+  {{if $d.Rows}}
+  <ul class="mail-list" style="margin-top:4px">
+  {{range $d.Rows}}
+    <li><a class="mail-item {{if .Unread}}unread{{end}}" href="/inbox/{{.AccountID}}/message?ref={{.Ref}}">
+      <span class="dot" aria-label="{{if .Unread}}Unread{{end}}"></span>
+      <span class="from" title="{{.FromEmail}}">{{if .FromName}}{{.FromName}}{{else}}{{.FromEmail}}{{end}}</span>
+      <span class="line"><span class="subj">{{if .Subject}}{{.Subject}}{{else}}(no subject){{end}}</span> <span class="snip">— {{.Snippet}}</span></span>
+      <span class="meta">{{if .Client}}<span class="tag client" title="{{.Client.Display}}">client</span>{{end}}<span class="tag {{.Provider}}" title="Received by {{.AccountEmail}}">{{.AccountName}}</span><span title="{{datetime .Date}}">{{ago .Date}}</span></span>
+    </a></li>
+  {{end}}
+  </ul>
+  {{if $d.CanLoadMore}}<div class="pager"><span>Showing the newest {{$d.Limit}} per account.</span><a class="btn btn-sm" href="{{$d.MoreURL}}">Load more</a></div>{{end}}
+  {{else}}
+  <div class="empty"><h3>Nothing to show</h3><p>{{if or $d.ClientsOnly $d.UnreadOnly $d.Query}}No messages match these filters.{{else}}No messages in the connected inboxes yet.{{end}}</p></div>
+  {{end}}
+</div>
+{{end}}
+{{end}}

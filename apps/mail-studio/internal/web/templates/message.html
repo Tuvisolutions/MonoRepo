@@ -1,0 +1,41 @@
+{{define "content"}}
+{{$a := .Data.Account}}
+<div class="page-head">
+  <div><a class="crumb" href="/inbox">← Inbox</a><h1>{{with .Data.Subject}}{{.}}{{else}}Message{{end}}</h1>
+  <p>In <span class="tag {{$a.Provider}}">{{provider $a.Provider}}</span> {{$a.Email}}</p></div>
+</div>
+{{with .Data.Error}}<div class="notice err">{{.}}</div>{{end}}
+{{with .Data.Message}}
+<div class="grid-main">
+  <div class="card">
+    <div class="card-body" style="padding-bottom:14px">
+      <dl class="kv">
+        <dt>From</dt><dd><b>{{if .FromName}}{{.FromName}} {{end}}</b>&lt;{{.FromEmail}}&gt; {{with $.Data.Client}}<a class="tag client" href="/clients/{{.ID}}">client{{with .Display}} · {{.}}{{end}}</a>{{end}}</dd>
+        {{with .To}}<dt>To</dt><dd>{{.}}</dd>{{end}}
+        <dt>Date</dt><dd>{{datetime .Date}}</dd>
+      </dl>
+    </div>
+    {{if .HTMLBody}}
+      <iframe class="message-frame" sandbox="allow-popups allow-popups-to-escape-sandbox" src="/inbox/{{$a.ID}}/body?ref={{$.Data.Ref}}" title="Message body" referrerpolicy="no-referrer"></iframe>
+      <p class="small muted" style="padding:8px 22px 14px;margin:0;border-top:1px solid var(--line)">Remote images and scripts are blocked for privacy.</p>
+    {{else}}
+      <div class="message-text">{{.TextBody}}</div>
+    {{end}}
+  </div>
+  <div class="card">
+    <div class="card-head"><div><h2>Reply</h2><p>Sends from {{$a.Email}} in the same thread.</p></div></div>
+    <div class="card-body">
+      <form method="post" action="/inbox/{{$a.ID}}/reply" data-confirm="Send this reply from {{$a.Email}}?">
+        <input type="hidden" name="_csrf" value="{{$.CSRF}}">
+        <input type="hidden" name="ref" value="{{$.Data.Ref}}">
+        <div class="field"><textarea name="text" rows="10" required placeholder="Write your reply…"></textarea></div>
+        <button class="btn btn-primary" type="submit">Send reply</button>
+      </form>
+      {{if not $.Data.Client}}
+      <hr><p class="small muted">This sender isn't one of your clients. <a href="/clients/new">Add them</a> to include them in future campaigns.</p>
+      {{end}}
+    </div>
+  </div>
+</div>
+{{end}}
+{{end}}

@@ -1,0 +1,62 @@
+{{define "content"}}
+{{$t := .Data.Template}}
+<div class="page-head">
+  <div><a class="crumb" href="/templates">← Templates</a><h1>{{if .Data.IsNew}}New template{{else}}{{$t.Name}}{{end}}</h1></div>
+  {{if not .Data.IsNew}}
+  <div class="actions">
+    <a class="btn" href="/campaigns/new?template={{$t.ID}}">Use in campaign</a>
+    <form method="post" action="/templates/{{$t.ID}}/delete" class="inline-form" data-confirm="Delete this template? Draft campaigns using it will need a new one.">
+      <input type="hidden" name="_csrf" value="{{.CSRF}}"><button class="btn btn-danger" type="submit">Delete</button>
+    </form>
+  </div>
+  {{end}}
+</div>
+{{with .Data.Errors}}<div class="notice err errors"><b>Fix these before saving:</b><ul>{{range .}}<li>{{.}}</li>{{end}}</ul></div>{{end}}
+<div class="grid-main">
+  <form method="post" action="{{if .Data.IsNew}}/templates{{else}}/templates/{{$t.ID}}{{end}}" class="card" id="template-form">
+    <div class="card-body">
+      <input type="hidden" name="_csrf" value="{{.CSRF}}">
+      <div class="field">
+        <label for="name">Template name <span class="hint">Only you see this.</span></label>
+        <input id="name" name="name" type="text" value="{{$t.Name}}" required maxlength="160" placeholder="e.g. Intro to cafés">
+      </div>
+      <div class="field">
+        <label>Insert a placeholder <span class="hint">Click to insert at the cursor in the subject or body.</span></label>
+        <div class="chips">
+          {{range .Data.Placeholders}}<button type="button" class="chip" data-insert="{{"{{"}}{{.Key}}{{"}}"}}" title="{{.Label}}{{if .Fallback}} · fallback “{{.Fallback}}”{{end}}">{{"{{"}}{{.Key}}{{"}}"}}</button>{{end}}
+          <a class="btn-link" href="/placeholders" style="align-self:center;margin-left:6px">Manage…</a>
+        </div>
+      </div>
+      <div class="field">
+        <label for="subject">Subject</label>
+        <input id="subject" name="subject" type="text" value="{{$t.Subject}}" required maxlength="998" class="editor-subject" data-editor>
+      </div>
+      <div class="field">
+        <div style="display:flex;justify-content:space-between;align-items:end;margin-bottom:5px">
+          <label for="body" style="margin:0">Body</label>
+          <div class="seg" role="radiogroup" aria-label="Format">
+            <label><input type="radio" name="format" value="text" {{if ne $t.Format "html"}}checked{{end}}> Plain text</label>
+            <label><input type="radio" name="format" value="html" {{if eq $t.Format "html"}}checked{{end}}> HTML</label>
+          </div>
+        </div>
+        <textarea id="body" name="body" rows="16" class="code" required data-editor>{{$t.Body}}</textarea>
+        <span class="hint">Plain text is best for one-to-one outreach. In HTML mode, client values are escaped automatically.</span>
+      </div>
+      <div class="form-actions"><button class="btn btn-primary" type="submit">Save template</button><a class="btn" href="/templates">Cancel</a></div>
+    </div>
+  </form>
+
+  <div class="card preview-pane" id="preview">
+    <div class="card-head">
+      <h2>Preview</h2>
+      <select id="preview-client" aria-label="Preview as" style="width:auto;max-width:220px;padding:5px 8px;font-size:.85rem">
+        <option value="">Example values</option>
+        {{range .Data.Samples}}<option value="{{.ID}}">{{.Email}}</option>{{end}}
+      </select>
+    </div>
+    <div class="preview-meta"><span class="muted small">Subject</span><div class="subj" id="preview-subject">…</div></div>
+    <iframe class="preview-frame" id="preview-frame" sandbox title="Email preview"></iframe>
+    <div class="preview-warn hidden" id="preview-warn"></div>
+  </div>
+</div>
+{{end}}

@@ -1,5 +1,4 @@
-Production runs release `82f366f` at schema 54; API, worker, and admin are healthy, while `email_job` is disabled and Phase 2/3 remain parked until August 2027.
-Outreach → Send history now lists each sending email ID with daily attempts, Email 1/2/3 sent totals, other outcomes, and recipient/subject/provider drill-down.
-Scheduled sends and inbox replies use the active saved signature, including its phone/address details, while message copy remains pinned to its approved sequence version.
-Definitive Gmail rate-limit, pre-send, and credential failures now retry the exact step at a later Sydney window with a three-attempt cap; unknown and accepted-then-bounced outcomes remain paused.
-The rollout created no delivery attempt, outbound message, provider health action, or schema change; re-enabling Phase 1 outreach requires a separate explicit administrator action.
+Mail Studio (`apps/mail-studio`) is live at https://mailstudio.170.64.154.143.sslip.io as an isolated compose project `mailstudio` with its own PostgreSQL and login; no Tuvi platform service, env file or database changed.
+It supports custom placeholders, Excel/CSV client import with column mapping, Gmail/Zoho OAuth mailboxes, approval-gated paced campaigns and a unified inbox with replies.
+The VM root disk is 99% full (about 1.8 GB free) and outbound SMTP is blocked; Mail Studio uses provider HTTPS APIs only.
+The initial admin password is in the local, git-ignored `apps/mail-studio/.secrets/admin-login.txt`; all work is uncommitted.

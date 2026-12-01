@@ -1,0 +1,80 @@
+{{define "content"}}
+{{$a := .Data.Account}}
+<div class="page-head">
+  <div><a class="crumb" href="/accounts">← Email accounts</a><h1>{{if .Data.IsNew}}Connect an email account{{else}}{{$a.Email}}{{end}}</h1>
+  {{if not .Data.IsNew}}<p><span class="tag {{$a.Provider}}">{{provider $a.Provider}}</span> <span class="badge {{$a.Status}}">{{$a.Status}}</span> {{$a.StatusMessage}}</p>{{end}}</div>
+  {{if not .Data.IsNew}}
+  <div class="actions">
+    <form method="post" action="/accounts/{{$a.ID}}/delete" class="inline-form" data-confirm="Disconnect {{$a.Email}}? Its stored credentials are deleted and campaigns stop using it.">
+      <input type="hidden" name="_csrf" value="{{.CSRF}}"><button class="btn btn-danger" type="submit">Disconnect</button>
+    </form>
+  </div>
+  {{end}}
+</div>
+{{with .Data.Errors}}<div class="notice err errors"><ul>{{range .}}<li>{{.}}</li>{{end}}</ul></div>{{end}}
+<div class="grid-main">
+  <form method="post" action="{{if .Data.IsNew}}/accounts{{else}}/accounts/{{$a.ID}}{{end}}" class="card" autocomplete="off" id="account-form">
+    <div class="card-body">
+      <input type="hidden" name="_csrf" value="{{.CSRF}}">
+      {{if .Data.IsNew}}
+      <div class="field">
+        <label>Provider</label>
+        <div class="seg" role="radiogroup" aria-label="Provider">
+          <label><input type="radio" name="provider" value="gmail" data-provider {{if ne $a.Provider "zoho"}}checked{{end}}> Gmail / Google Workspace</label>
+          <label><input type="radio" name="provider" value="zoho" data-provider {{if eq $a.Provider "zoho"}}checked{{end}}> Zoho Mail</label>
+        </div>
+      </div>
+      <div class="field">
+        <label for="email">Mailbox address</label>
+        <input id="email" name="email" type="email" value="{{$a.Email}}" required maxlength="320" placeholder="sales@yourcompany.com">
+      </div>
+      {{else}}<input type="hidden" name="provider" value="{{$a.Provider}}" data-provider-fixed>{{end}}
+
+      <div class="field-row">
+        <div class="field"><label for="label">Label <span class="hint">Optional, e.g. "Raj — sales".</span></label><input id="label" name="label" type="text" value="{{$a.Label}}" maxlength="120"></div>
+        <div class="field" data-only="gmail"><label for="from_name">Sender name <span class="hint">Shown in the From line.</span></label><input id="from_name" name="from_name" type="text" value="{{$a.FromName}}" maxlength="120"></div>
+      </div>
+      <div class="field-row">
+        <div class="field" data-only="gmail"><label for="reply_to">Reply-to <span class="hint">Optional. Defaults to the mailbox.</span></label><input id="reply_to" name="reply_to" type="email" value="{{$a.ReplyTo}}" maxlength="320"></div>
+        <div class="field" data-only="zoho">
+          <label for="region">Zoho data centre <span class="hint">Match the domain you sign in at, e.g. mail.zoho.com.au → com.au.</span></label>
+          <select id="region" name="region">{{range .Data.Regions}}<option value="{{.}}" {{if eq . $a.Region}}selected{{end}}>zoho.{{if eq . "ca"}}cloud.ca{{else}}{{.}}{{end}}</option>{{end}}</select>
+        </div>
+        <div class="field"><label for="daily_limit">Daily send limit <span class="hint">Campaigns stop using this mailbox once it's reached.</span></label><input id="daily_limit" name="daily_limit" type="number" min="1" max="2000" value="{{$a.DailyLimit}}" required></div>
+      </div>
+
+      <hr>
+      <h3 style="margin-bottom:4px">OAuth credentials</h3>
+      <p class="small muted" style="margin:0 0 14px">{{if .Data.IsNew}}All three are required.{{else}}Leave all three empty to keep the stored credentials. Enter all three to replace them.{{end}}</p>
+      <div class="field"><label for="client_id">Client ID</label><input id="client_id" name="client_id" type="text" class="mono" autocomplete="off" spellcheck="false" {{if .Data.IsNew}}required{{end}}></div>
+      <div class="field"><label for="client_secret">Client secret</label><input id="client_secret" name="client_secret" type="password" class="mono" autocomplete="new-password" spellcheck="false" {{if .Data.IsNew}}required{{end}}></div>
+      <div class="field"><label for="refresh_token">Refresh token</label><input id="refresh_token" name="refresh_token" type="password" class="mono" autocomplete="new-password" spellcheck="false" {{if .Data.IsNew}}required{{end}}></div>
+      <label class="check"><input type="checkbox" name="enabled" value="1" {{if $a.Enabled}}checked{{end}}> Use this account for sending</label>
+      <div class="form-actions" style="margin-top:16px"><button class="btn btn-primary" type="submit">{{if .Data.IsNew}}Connect and check{{else}}Save{{end}}</button><a class="btn" href="/accounts">Cancel</a></div>
+    </div>
+  </form>
+
+  <div class="stack">
+    <div class="card" data-only="gmail"><div class="card-body help">
+      <h3>Getting Gmail credentials</h3>
+      <ol>
+        <li>In Google Cloud Console, enable the <b>Gmail API</b> and create an OAuth client of type <i>Web application</i>. Add <code>https://developers.google.com/oauthplayground</code> as a redirect URI.</li>
+        <li>Open the OAuth Playground, click the gear, tick <i>Use your own OAuth credentials</i> and paste the client ID and secret.</li>
+        <li>Authorise scope <code>https://www.googleapis.com/auth/gmail.modify</code> while signed in as the mailbox, then exchange the code for tokens.</li>
+        <li>Copy the <b>refresh token</b> here. If the OAuth app is in "Testing" mode, refresh tokens expire after 7 days; publish it or use a Workspace internal app.</li>
+      </ol>
+      <p class="muted">The <code>gmail.modify</code> scope covers sending and reading the inbox. With <code>gmail.send</code> only, sending works but the inbox won't.</p>
+    </div></div>
+    <div class="card" data-only="zoho"><div class="card-body help">
+      <h3>Getting Zoho credentials</h3>
+      <ol>
+        <li>Go to the Zoho API Console for your data centre (e.g. <code>api-console.zoho.com.au</code>) and add a <b>Self Client</b>.</li>
+        <li>Under <i>Generate Code</i>, enter the scopes <code>ZohoMail.messages.ALL,ZohoMail.accounts.READ,ZohoMail.folders.READ</code> and generate a code.</li>
+        <li>Exchange it at <code>https://accounts.zoho.&lt;dc&gt;/oauth/v2/token</code> with <code>grant_type=authorization_code</code>, your client ID, secret and the code. The response contains the <b>refresh token</b>.</li>
+        <li>Pick the same data centre below. We'll look up the Zoho account ID and Inbox folder automatically.</li>
+      </ol>
+      <p class="muted">Zoho uses the display name configured in Zoho Mail for the From line.</p>
+    </div></div>
+  </div>
+</div>
+{{end}}

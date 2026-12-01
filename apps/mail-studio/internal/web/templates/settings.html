@@ -1,0 +1,43 @@
+{{define "content"}}
+<div class="page-head"><div><h1>Settings</h1><p>Your password and who can sign in.</p></div></div>
+<div class="grid-2">
+  <div class="card">
+    <div class="card-head"><h2>Change your password</h2></div>
+    <div class="card-body">
+      <form method="post" action="/settings/password">
+        <input type="hidden" name="_csrf" value="{{.CSRF}}">
+        <input type="text" name="username" value="{{.User.Email}}" autocomplete="username" class="hidden" aria-hidden="true" tabindex="-1">
+        <div class="field"><label for="current">Current password</label><input id="current" name="current" type="password" autocomplete="current-password" required></div>
+        <div class="field"><label for="new">New password <span class="hint">At least 12 characters.</span></label><input id="new" name="new" type="password" autocomplete="new-password" minlength="12" maxlength="72" required></div>
+        <div class="field"><label for="confirm">Confirm new password</label><input id="confirm" name="confirm" type="password" autocomplete="new-password" minlength="12" maxlength="72" required></div>
+        <button class="btn btn-primary" type="submit">Change password</button>
+      </form>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-head"><div><h2>Team logins</h2><p>Everyone with a login has full access.</p></div></div>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Email</th><th>Last sign-in</th><th></th></tr></thead>
+      <tbody>
+      {{range .Data.Users}}
+        <tr><td>{{.Email}}{{if eq .ID $.User.ID}} <span class="badge plain">you</span>{{end}}{{with .Name}}<div class="cell-sub">{{.}}</div>{{end}}</td>
+          <td class="small muted">{{if .LastLoginAt}}{{ago .LastLoginAt.UTC}}{{else}}never{{end}}</td>
+          <td class="num">{{if ne .ID $.User.ID}}<form method="post" action="/settings/users/{{.ID}}/delete" data-confirm="Remove {{.Email}}'s login?"><input type="hidden" name="_csrf" value="{{$.CSRF}}"><button class="btn-link danger" type="submit">Remove</button></form>{{end}}</td></tr>
+      {{end}}
+      </tbody>
+    </table></div>
+    <div class="card-body" style="border-top:1px solid var(--line)">
+      <h3 style="margin-bottom:10px">Add a login</h3>
+      <form method="post" action="/settings/users" autocomplete="off">
+        <input type="hidden" name="_csrf" value="{{.CSRF}}">
+        <div class="field-row">
+          <div class="field"><label for="u_email">Email</label><input id="u_email" name="email" type="email" required></div>
+          <div class="field"><label for="u_name">Name</label><input id="u_name" name="name" type="text" maxlength="120"></div>
+        </div>
+        <div class="field"><label for="u_password">Temporary password <span class="hint">At least 12 characters. Share it privately; they can change it here.</span></label><input id="u_password" name="password" type="password" autocomplete="new-password" minlength="12" maxlength="72" required></div>
+        <button class="btn" type="submit">Create login</button>
+      </form>
+    </div>
+  </div>
+</div>
+{{end}}

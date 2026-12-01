@@ -1,0 +1,26 @@
+{{define "content"}}
+<div class="page-head">
+  <div><h1>Templates</h1><p>Reusable subject and body copy. Campaigns freeze a copy when you approve them, so editing a template never changes an email that's already going out.</p></div>
+  <div class="actions"><a class="btn btn-primary" href="/templates/new">New template</a></div>
+</div>
+<div class="card">
+{{if .Data.Templates}}
+  <div class="table-wrap"><table>
+    <thead><tr><th>Name</th><th>Subject</th><th>Format</th><th>Updated</th><th></th></tr></thead>
+    <tbody>
+    {{range .Data.Templates}}
+      <tr>
+        <td><a href="/templates/{{.ID}}"><b>{{.Name}}</b></a></td>
+        <td class="truncate">{{.Subject}}</td>
+        <td><span class="tag">{{if eq .Format "html"}}HTML{{else}}Plain text{{end}}</span></td>
+        <td class="nowrap muted">{{ago .UpdatedAt}}</td>
+        <td class="nowrap num"><a class="btn btn-sm" href="/campaigns/new?template={{.ID}}">Use in campaign</a></td>
+      </tr>
+    {{end}}
+    </tbody>
+  </table></div>
+{{else}}
+  <div class="empty"><h3>No templates yet</h3><p>Write your first email with placeholders and a live preview.</p><a class="btn btn-primary" href="/templates/new">New template</a></div>
+{{end}}
+</div>
+{{end}}
